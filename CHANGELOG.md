@@ -2,6 +2,17 @@
 
 Notable changes to ExS. The [compatibility promise](COMPATIBILITY.md) starts with 0.2.0.
 
+## 0.3.0 - 2026-12-06
+
+### Added
+
+- **Runner:** `ExecutionLimits` makes every limit of a server execution public: memory, fuel, wall-clock time, module size, table elements, tasks, host calls, pending host calls, retained host responses and their bytes, payload and result size, nesting and collection entries. `ExecutionLimits::preset(ProtectionLevel)` returns the values of one level, and `with_*` methods change single limits. Payload, result and retained host-response bytes follow the memory limit until they are set themselves.
+
+### Changed
+
+- **Runner (breaking):** `RunnerConfig` (`ServerRunnerConfig`) takes the limits in its new `limits` field. `max_memory_bytes`, `max_fuel`, `timeout` and `protection` are gone; replace them with `config.limits = ExecutionLimits::preset(level).with_max_memory_bytes(..).with_max_fuel(..).with_timeout(..)`. `ProtectionLevel` is now only the template for these limits.
+- **Runner (breaking):** the Wasm stack size is an engine setting, `RunnerConfig::max_wasm_stack_bytes`, and is 1 MiB for every protection level. It used to be 2 MiB for `Low` and 512 KiB for `High`. Because the limits no longer change the engine, runners with different limits share one `SharedModuleCache`.
+
 ## 0.2.1 - 2026-11-20
 
 ### Changed
