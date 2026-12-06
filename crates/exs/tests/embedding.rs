@@ -130,7 +130,7 @@ fn applies_limits_and_cancellation() {
     )
     .expect("the script compiles");
     let mut config = RunnerConfig::default();
-    config.max_fuel = 1_000_000;
+    config.limits = exs::ExecutionLimits::default().with_max_fuel(1_000_000);
     let runner = Runner::new(config);
     assert!(matches!(
         block_on(runner.execute(&module.wasm, "main", &[])),

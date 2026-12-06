@@ -18,8 +18,8 @@ mod native {
     use exs_abi::ExsValue;
     use exs_compiler::{CompileOptions, Source, compile};
     use exs_runner::{
-        CompilerStrategy, ExecutionCancellation, ExecutionOptions, ProtectionLevel, ServerRunner,
-        ServerRunnerConfig,
+        CompilerStrategy, ExecutionCancellation, ExecutionLimits, ExecutionOptions,
+        ProtectionLevel, ServerRunner, ServerRunnerConfig,
     };
 
     use super::scenarios::{ALL, Scenario};
@@ -103,10 +103,10 @@ mod native {
     fn measuring_runner(compiler: CompilerStrategy) -> ServerRunner {
         ServerRunner::new({
             let mut options = ServerRunnerConfig::default();
-            options.max_memory_bytes = 64 * 1024 * 1024;
-            options.max_fuel = FUEL_BUDGET;
-            options.timeout = Duration::from_secs(60);
-            options.protection = ProtectionLevel::Standard;
+            options.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+                .with_max_memory_bytes(64 * 1024 * 1024)
+                .with_max_fuel(FUEL_BUDGET)
+                .with_timeout(Duration::from_secs(60));
             options.compiler = compiler;
             options
         })

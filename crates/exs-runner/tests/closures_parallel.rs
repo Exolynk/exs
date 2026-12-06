@@ -8,7 +8,7 @@ use std::task::Poll;
 use std::time::Duration;
 
 use exs_abi::{ErrorSeverity, ExsValue};
-use exs_runner::{ProtectionLevel, ServerRunner, ServerRunnerConfig};
+use exs_runner::{ExecutionLimits, ProtectionLevel, ServerRunner, ServerRunnerConfig};
 use support::{block_on, compile_source, execute_source, execute_source_with_inputs};
 
 /// Executes a closure passed through an unparameterized Fn contract.
@@ -66,10 +66,10 @@ fn reuses_parallel_child_frames_within_a_constrained_memory_budget() {
     );
     let runner = ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.max_memory_bytes = 2 * 1024 * 1024;
-        options.max_fuel = u64::MAX;
-        options.timeout = Duration::from_secs(10);
-        options.protection = ProtectionLevel::Standard;
+        options.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+            .with_max_memory_bytes(2 * 1024 * 1024)
+            .with_max_fuel(u64::MAX)
+            .with_timeout(Duration::from_secs(10));
         options
     });
     let result = block_on(runner.execute(&compiled.wasm, "main", &[]));

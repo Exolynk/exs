@@ -193,7 +193,9 @@ let pages = document_libraries(CompileOptions::default().resolver(&resolver))?.m
 
 ### Server runner
 
-`Runner::new` takes a `RunnerConfig` (`ServerRunner` and `ServerRunnerConfig` in `exs-runner`) with the memory, fuel and wall-clock limits, the protection level for host-side resources, the Wasmtime compiler strategy and the module cache size. Every field has a default suited to untrusted source, which an application overrides on the value `RunnerConfig::default()` returns. Applications that create a runner per execution share compiled modules through one `SharedModuleCache`, created with the same configuration and passed as `module_cache`; each execution still gets its own store, limits and host functions.
+`Runner::new` takes a `RunnerConfig` (`ServerRunner` and `ServerRunnerConfig` in `exs-runner`) with the `ExecutionLimits` of every execution and the engine settings: the Wasmtime compiler strategy, the Wasm stack size (1 MiB), the module cache size, and the timer. Every field has a default suited to untrusted source, which an application overrides on the value `RunnerConfig::default()` returns.
+
+`ExecutionLimits` holds memory, fuel, wall-clock time, module size, tasks, host calls, pending host calls, retained host responses, payload and result size, nesting and collection entries. `ExecutionLimits::preset(ProtectionLevel)` returns the values of one protection level, with 16 MiB of memory, 10 million fuel and 10 seconds, and the `with_*` methods change single limits. Payload, result and retained host-response bytes follow the memory limit until they are set themselves. The limits never change the engine, so applications that create a runner per execution, each with its own limits, share compiled modules through one `SharedModuleCache`, created with the same engine settings and passed as `module_cache`; each execution still gets its own store, limits and host functions.
 
 `execute` is an ordinary future that works with any executor; `execute_with` also takes `ExecutionOptions`, such as an `ExecutionCancellation`, and returns an `ExecutionReport` with the consumed fuel and times. Running guest code yields to the executor every 100,000 fuel, so a busy script does not block the executor thread, and it stops at its wall-clock limit or cancellation. `Host::sleep` and the deadline of an execution that waits for a host operation are woken by the runner's timer. An application passes the timer of its async runtime through `ServerRunnerConfig::timer`, implementing `RunnerTimer`:
 
@@ -215,8 +217,11 @@ Without a timer, the runner starts one process-wide timer thread on first use, w
 
 ```rust
 let mut config = RunnerConfig::default();
-config.max_fuel = 50_000_000;
-config.timeout = Duration::from_secs(30);
+config.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+    .with_max_memory_bytes(64 << 20)
+    .with_max_fuel(50_000_000)
+    .with_timeout(Duration::from_secs(30))
+    .with_max_host_calls(50_000);
 let mut runner = Runner::new(config);
 runner.registry_mut().fn_sync_raw("log", |arguments| ExsValue::None)?;
 let result = runner.execute(&module.wasm, "main", &inputs).await?;

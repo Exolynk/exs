@@ -7,8 +7,8 @@ use std::{sync::mpsc, thread};
 
 use exs_abi::ExsValue;
 use exs_runner::{
-    ExecutionCancellation, ExecutionOptions, LimitKind, ProtectionLevel, RunnerError, ServerRunner,
-    ServerRunnerConfig,
+    ExecutionCancellation, ExecutionLimits, ExecutionOptions, LimitKind, ProtectionLevel,
+    RunnerError, ServerRunner, ServerRunnerConfig, SharedModuleCache,
 };
 use support::{block_on, compile_source, runner_test_module};
 
@@ -21,10 +21,10 @@ fn runner(
 ) -> ServerRunner {
     ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.max_memory_bytes = max_memory_bytes;
-        options.max_fuel = max_fuel;
-        options.timeout = timeout;
-        options.protection = protection;
+        options.limits = ExecutionLimits::preset(protection)
+            .with_max_memory_bytes(max_memory_bytes)
+            .with_max_fuel(max_fuel)
+            .with_timeout(timeout);
         options
     })
 }
@@ -338,7 +338,7 @@ impl exs_runner::RunnerTimer for ImmediateTimer {
 fn runner_with_timer(timer: std::sync::Arc<ImmediateTimer>) -> ServerRunner {
     ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.timeout = Duration::from_secs(10);
+        options.limits = ExecutionLimits::default().with_timeout(Duration::from_secs(10));
         options.timer = Some(timer);
         options
     })
@@ -431,4 +431,62 @@ fn reports_the_memory_limit_when_a_result_image_does_not_fit() {
         "{:?}",
         result.map(|_| ())
     );
+}
+
+/// Returns a runner whose `ping` host function answers every call with 1.
+fn runner_with_ping(config: ServerRunnerConfig) -> ServerRunner {
+    let mut runner = ServerRunner::new(config);
+    assert!(
+        runner
+            .registry_mut()
+            .fn_sync_raw("ping", |_: Vec<ExsValue>| ExsValue::Int(1))
+            .is_ok()
+    );
+    runner
+}
+
+/// Stops an execution at an explicitly configured host-call limit.
+#[test]
+fn rejects_host_calls_over_an_explicit_limit() {
+    let compiled = compile_source(
+        "fn main() -> Int { let sum = 0; for i in 0..3 { sum = sum + Host::call(\"ping\"); } ret sum; }",
+    );
+    let execute = |max_host_calls| {
+        let mut config = ServerRunnerConfig::default();
+        config.limits = ExecutionLimits::default().with_max_host_calls(max_host_calls);
+        block_on(runner_with_ping(config).execute(&compiled.wasm, "main", &[]))
+    };
+    assert!(matches!(execute(3), Ok(ExsValue::Int(3))));
+    assert!(matches!(
+        execute(2),
+        Err(RunnerError::LimitExceeded(LimitKind::HostCalls))
+    ));
+}
+
+/// Shares one module cache between runners with different execution limits.
+#[test]
+fn shares_the_module_cache_across_different_limits() {
+    let cache = SharedModuleCache::new(&ServerRunnerConfig::default());
+    for (value, limits) in [
+        (
+            41,
+            ExecutionLimits::preset(ProtectionLevel::Low).with_max_fuel(1_000_000_000),
+        ),
+        (
+            42,
+            ExecutionLimits::preset(ProtectionLevel::High)
+                .with_max_memory_bytes(64 << 20)
+                .with_timeout(Duration::from_secs(30)),
+        ),
+    ] {
+        let compiled = compile_source(&format!("fn main() -> Int {{ ret {value}; }}"));
+        let mut config = ServerRunnerConfig::default();
+        config.limits = limits;
+        config.module_cache = Some(cache.clone());
+        let runner = ServerRunner::new(config);
+        let result = block_on(runner.execute(&compiled.wasm, "main", &[]));
+        assert!(matches!(result, Ok(ExsValue::Int(found)) if found == value));
+    }
+    // Each runner compiled its module into the shared cache.
+    assert_eq!(cache.len(), 2);
 }

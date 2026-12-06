@@ -16,8 +16,8 @@ mod support;
 use std::time::Duration;
 
 use exs_runner::{
-    CompilerStrategy, ExecutionCancellation, ExecutionOptions, ExecutionReport, ProtectionLevel,
-    ServerRunner, ServerRunnerConfig,
+    CompilerStrategy, ExecutionCancellation, ExecutionLimits, ExecutionOptions, ExecutionReport,
+    ProtectionLevel, ServerRunner, ServerRunnerConfig,
 };
 use scenarios::Scenario;
 use support::{block_on, compile_source};
@@ -67,10 +67,10 @@ fn execute_report(scenario: &Scenario) -> ExecutionReport {
     // A large budget lets ceilings, not the default budget, catch regressions.
     let runner = ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.max_memory_bytes = 64 * 1024 * 1024;
-        options.max_fuel = FUEL_BUDGET;
-        options.timeout = Duration::from_secs(60);
-        options.protection = ProtectionLevel::Standard;
+        options.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+            .with_max_memory_bytes(64 * 1024 * 1024)
+            .with_max_fuel(FUEL_BUDGET)
+            .with_timeout(Duration::from_secs(60));
         options.compiler = CompilerStrategy::Winch;
         options
     });

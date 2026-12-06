@@ -26,14 +26,15 @@ impl GuestLimiter {
     pub(crate) fn new(limits: &ExecutionLimits) -> Self {
         Self {
             limits: StoreLimitsBuilder::new()
-                .memory_size(limits.max_memory_bytes)
-                .table_elements(limits.max_table_elements)
+                .memory_size(limits.max_memory_bytes())
+                .table_elements(limits.max_table_elements())
                 .instances(1)
-                .tables(limits.max_tables)
-                .memories(limits.max_memories)
+                // The Host ABI accounts for exactly one table and one linear memory.
+                .tables(1)
+                .memories(1)
                 .trap_on_grow_failure(true)
                 .build(),
-            max_memory_bytes: limits.max_memory_bytes,
+            max_memory_bytes: limits.max_memory_bytes(),
             soft_memory: false,
             memory_refused: false,
         }

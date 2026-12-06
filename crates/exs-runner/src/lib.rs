@@ -16,8 +16,6 @@ use std::sync::Arc;
 use std::task::Poll;
 
 #[cfg(all(feature = "server", not(target_arch = "wasm32")))]
-use self::limits::ExecutionLimits;
-#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
 use exs_abi::{
     ABI_VERSION, ABI_VERSION_EXPORT, BoundaryError, CANCEL_EXPORT, INPUT_ALLOC_EXPORT,
     MIN_SUPPORTED_ABI_VERSION, RESULT_IMAGE_EXPORT, RESUME_HOST_EXPORT, RUNNER_IMPORT_MODULE,
@@ -95,6 +93,8 @@ pub use self::host_function::{
     AsyncHostFunction, HostCall, HostFuture, HostStream, HostStreamFunction, HostStreamFuture,
     HostStreamItem, SyncHostFunction,
 };
+#[cfg(all(feature = "server", not(target_arch = "wasm32")))]
+pub use self::limits::ExecutionLimits;
 pub use self::limits::{LimitKind, ProtectionLevel};
 #[cfg(all(feature = "server", not(target_arch = "wasm32")))]
 pub use self::module_cache::SharedModuleCache;
@@ -127,28 +127,22 @@ impl ServerRunner {
     /// Creates a server runner with the policy and engine settings of `config` and no host
     /// functions.
     ///
-    /// The runner uses `config.module_cache` when its engine matches the compiler and
-    /// protection level of `config`, and otherwise a private cache of
-    /// `config.module_cache_capacity` modules.
+    /// The runner uses `config.module_cache` when its engine matches the compiler and Wasm
+    /// stack size of `config`, and otherwise a private cache of `config.module_cache_capacity`
+    /// modules. The limits never prevent sharing a cache.
     #[must_use]
     pub fn new(config: ServerRunnerConfig) -> Self {
-        let limits = ExecutionLimits::new(
-            config.max_memory_bytes,
-            config.max_fuel,
-            config.timeout,
-            config.protection,
-        );
         let module_cache = match config.module_cache {
-            Some(cache) if cache.fits(config.compiler, limits.max_wasm_stack_bytes) => cache,
+            Some(cache) if cache.fits(config.compiler, config.max_wasm_stack_bytes) => cache,
             _ => SharedModuleCache::with_engine_settings(
                 config.compiler,
-                limits.max_wasm_stack_bytes,
+                config.max_wasm_stack_bytes,
                 config.module_cache_capacity,
             ),
         };
         Self {
             registry: HostFunctionRegistry::new(),
-            limits,
+            limits: config.limits,
             module_cache,
             timer: config.timer.unwrap_or_else(|| Arc::new(timer::ThreadTimer)),
         }
@@ -200,7 +194,7 @@ impl ServerRunner {
         if cancellation.is_cancelled() {
             return Err(RunnerError::Cancelled);
         }
-        if wasm.len() > self.limits.max_module_bytes {
+        if wasm.len() > self.limits.max_module_bytes() {
             return Err(RunnerError::LimitExceeded(LimitKind::Module));
         }
         let execution_started_at = std::time::Instant::now();
@@ -210,12 +204,12 @@ impl ServerRunner {
             .map_err(RunnerError::Wasm)?;
         check_task_metering_imports(instance_pre.module())?;
         let engine = self.module_cache.engine().map_err(RunnerError::Wasm)?;
-        let deadline = deadline::ExecutionDeadline::new(self.timer.clone(), self.limits.timeout);
+        let deadline = deadline::ExecutionDeadline::new(self.timer.clone(), self.limits.timeout());
         let mut store = Store::new(
             engine,
             host_abi::HostAbiState::new(
                 self.registry.clone(),
-                self.limits.clone(),
+                self.limits,
                 execution_started_at,
                 deadline.expires_at(),
                 self.timer.clone(),
@@ -223,7 +217,7 @@ impl ServerRunner {
         );
         store.limiter(host_abi::HostAbiState::store_limits);
         store
-            .set_fuel(self.limits.max_fuel)
+            .set_fuel(self.limits.max_fuel())
             .map_err(|error| RunnerError::Wasm(error.to_string()))?;
         store
             .fuel_async_yield_interval(Some(YIELD_FUEL))
@@ -283,7 +277,7 @@ impl ServerRunner {
                         .map_err(|error| RunnerError::Wasm(error.to_string()))?;
                     return Ok(ExecutionReport {
                         value: result,
-                        fuel_consumed: self.limits.max_fuel.saturating_sub(remaining_fuel),
+                        fuel_consumed: self.limits.max_fuel().saturating_sub(remaining_fuel),
                         compile_time,
                         execution_time,
                     });
@@ -608,7 +602,9 @@ async fn result(
         .ok_or_else(|| RunnerError::Abi("result buffer lies outside linear memory".to_owned()))?;
     // The result limit applies to the payload size of the result.
     let mut result_limits = limits.boundary_limits();
-    result_limits.max_payload_bytes = result_limits.max_payload_bytes.min(limits.max_result_bytes);
+    result_limits.max_payload_bytes = result_limits
+        .max_payload_bytes
+        .min(limits.max_result_bytes());
     ExsValue::from_image_with_limits(bytes, result_limits).map_err(|error| match error {
         BoundaryError::PayloadLimitExceeded => RunnerError::LimitExceeded(LimitKind::Result),
         error => boundary_error(error, "invalid result image"),

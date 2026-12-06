@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use wasmtime::{Config, Engine, InstancePre, Linker, Module};
 
 use crate::host_abi::{self, HostAbiState};
-use crate::limits::ExecutionLimits;
 use crate::{CompilerStrategy, ServerRunnerConfig};
 
 /// Default number of compiled modules one cache keeps.
@@ -53,19 +52,15 @@ pub struct SharedModuleCache {
 }
 
 impl SharedModuleCache {
-    /// Creates an empty cache for runners with the compiler and protection level of `config`,
+    /// Creates an empty cache for runners with the compiler and Wasm stack size of `config`,
     /// holding at most `config.module_cache_capacity` modules.
+    ///
+    /// The cache ignores `config.limits`, so runners with different limits can share it.
     #[must_use]
     pub fn new(config: &ServerRunnerConfig) -> Self {
-        let limits = ExecutionLimits::new(
-            config.max_memory_bytes,
-            config.max_fuel,
-            config.timeout,
-            config.protection,
-        );
         Self::with_engine_settings(
             config.compiler,
-            limits.max_wasm_stack_bytes,
+            config.max_wasm_stack_bytes,
             config.module_cache_capacity,
         )
     }

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use exs_runner::{ProtectionLevel, ServerRunner, ServerRunnerConfig};
+use exs_runner::{ExecutionLimits, ProtectionLevel, ServerRunner, ServerRunnerConfig};
 
 use super::*;
 
@@ -9,10 +9,10 @@ fn execute_collecting(source: &str, input: ExsValue) -> ExsValue {
     let compiled = super::support::compile_source(source);
     let runner = ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.max_memory_bytes = 64 * 1024 * 1024;
-        options.max_fuel = 1_000_000_000;
-        options.timeout = Duration::from_secs(60);
-        options.protection = ProtectionLevel::Standard;
+        options.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+            .with_max_memory_bytes(64 * 1024 * 1024)
+            .with_max_fuel(1_000_000_000)
+            .with_timeout(Duration::from_secs(60));
         options
     });
     match super::support::block_on(runner.execute(&compiled.wasm, "main", &[input])) {

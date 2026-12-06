@@ -5,8 +5,8 @@ use std::time::Duration;
 use exs_browser_check::cases::{CANCELLED_SOURCE, CASES, GUEST_CASES, add, counter, echo, line};
 use exs_compiler::{CompileOptions, Source};
 use exs_runner::{
-    ExecutionCancellation, ExecutionOptions, ExsValue, HostStream, HostStreamFuture,
-    HostStreamItem, ProtectionLevel, ServerRunner, ServerRunnerConfig,
+    ExecutionCancellation, ExecutionLimits, ExecutionOptions, ExsValue, HostStream,
+    HostStreamFuture, HostStreamItem, ProtectionLevel, ServerRunner, ServerRunnerConfig,
 };
 
 /// The host stream `counter` on the server.
@@ -48,10 +48,10 @@ fn compile(source: &str) -> Result<Vec<u8>, String> {
 fn runner() -> Result<ServerRunner, String> {
     let mut runner = ServerRunner::new({
         let mut options = ServerRunnerConfig::default();
-        options.max_memory_bytes = 64 << 20;
-        options.max_fuel = 1_000_000_000;
-        options.timeout = Duration::from_secs(60);
-        options.protection = ProtectionLevel::Standard;
+        options.limits = ExecutionLimits::preset(ProtectionLevel::Standard)
+            .with_max_memory_bytes(64 << 20)
+            .with_max_fuel(1_000_000_000)
+            .with_timeout(Duration::from_secs(60));
         options
     });
     let registry = runner.registry_mut();

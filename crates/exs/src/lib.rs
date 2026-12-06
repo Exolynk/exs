@@ -72,10 +72,10 @@ pub use exs_runner::{
 
 #[cfg(all(feature = "server", not(target_arch = "wasm32")))]
 pub use exs_runner::{
-    AsyncHostFunction, CompilerStrategy, HostFunctionRegistry as Registry, HostFuture, HostStream,
-    HostStreamFunction, HostStreamFuture, HostStreamItem, ProtectionLevel, RegistryError,
-    RunnerTimer, ServerRunner as Runner, ServerRunnerConfig as RunnerConfig, SharedModuleCache,
-    SyncHostFunction,
+    AsyncHostFunction, CompilerStrategy, ExecutionLimits, HostFunctionRegistry as Registry,
+    HostFuture, HostStream, HostStreamFunction, HostStreamFuture, HostStreamItem, ProtectionLevel,
+    RegistryError, RunnerTimer, ServerRunner as Runner, ServerRunnerConfig as RunnerConfig,
+    SharedModuleCache, SyncHostFunction,
 };
 
 #[cfg(all(feature = "browser", target_arch = "wasm32"))]

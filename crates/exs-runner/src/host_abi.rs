@@ -128,13 +128,13 @@ impl HostAbiState {
         if self.ready_responses.contains_key(&call_id) {
             return Err(LimitKind::HostCalls);
         }
-        if self.ready_responses.len() >= self.limits.max_ready_responses {
+        if self.ready_responses.len() >= self.limits.max_ready_responses() {
             return Err(LimitKind::ReadyResponses);
         }
         let Some(next_bytes) = self.ready_response_bytes.checked_add(response.len()) else {
             return Err(LimitKind::HostOwnedBytes);
         };
-        if next_bytes > self.limits.max_host_owned_bytes {
+        if next_bytes > self.limits.max_host_owned_bytes() {
             return Err(LimitKind::HostOwnedBytes);
         }
         self.ready_responses.insert(call_id, response);
@@ -151,7 +151,7 @@ impl HostAbiState {
 
     /// Acquires one active language-task permit when the configured budget allows it.
     fn acquire_task(&mut self) -> bool {
-        if self.active_tasks >= self.limits.max_tasks {
+        if self.active_tasks >= self.limits.max_tasks() {
             self.report_limit_violation(LimitKind::Tasks);
             return false;
         }
@@ -174,7 +174,7 @@ impl HostAbiState {
 
     /// Counts one started host call against the root execution's total call budget.
     fn start_host_call(&mut self) -> bool {
-        if self.host_calls_started >= self.limits.max_host_calls {
+        if self.host_calls_started >= self.limits.max_host_calls() {
             self.report_limit_violation(LimitKind::HostCalls);
             return false;
         }
@@ -188,7 +188,7 @@ impl HostAbiState {
 
     /// Acquires one concurrent pending-host-call slot.
     fn acquire_pending_host_call(&mut self) -> bool {
-        if self.pending_host_calls >= self.limits.max_pending_host_calls {
+        if self.pending_host_calls >= self.limits.max_pending_host_calls() {
             self.report_limit_violation(LimitKind::PendingHostCalls);
             return false;
         }
@@ -390,18 +390,18 @@ fn host_call_start(
     if !caller.data_mut().start_host_call() {
         return Err(wasmtime::Error::msg("host-call limit exceeded"));
     }
-    let limits = caller.data().limits.clone();
+    let limits = caller.data().limits;
     let name_range = guest_range(
         &mut caller,
         name_pointer,
         name_length,
-        limits.max_payload_bytes,
+        limits.max_payload_bytes(),
     )?;
     let request_range = guest_range(
         &mut caller,
         request_pointer,
         request_length,
-        limits.max_payload_bytes,
+        limits.max_payload_bytes(),
     )?;
     // The request is decoded in place, without first copying it out of linear memory.
     let memory = memory(&mut caller)?;
@@ -589,7 +589,7 @@ fn store_ready_response(
     call_id: i64,
     value: ExsValue,
 ) -> Result<(), wasmtime::Error> {
-    let limits = caller.data().limits.clone();
+    let limits = caller.data().limits;
     let response = value
         .to_image_with_limits(limits.boundary_limits())
         .map_err(|error| host_boundary_error(caller, ArgumentsError::Invalid(error)))?;
@@ -634,11 +634,9 @@ mod tests {
 
     /// Creates isolated Host ABI state with one explicit response-retention policy.
     fn state(max_ready_responses: usize, max_host_owned_bytes: usize) -> HostAbiState {
-        let limits = ExecutionLimits {
-            max_ready_responses,
-            max_host_owned_bytes,
-            ..ExecutionLimits::default()
-        };
+        let limits = ExecutionLimits::default()
+            .with_max_ready_responses(max_ready_responses)
+            .with_max_host_owned_bytes(max_host_owned_bytes);
         let now = Instant::now();
         HostAbiState::new(
             HostFunctionRegistry::new(),

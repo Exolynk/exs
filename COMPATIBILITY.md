@@ -17,7 +17,7 @@ Applications store scripts and compiled modules for years. This document says wh
 - **The `exs-*` crates behind `exs`.** `exs-abi`, `exs-compiler`, `exs-runner`, and the others can change in any release. They are pinned to exact versions, so depend on `exs` and `exs-guest` only.
 - **Items marked `#[doc(hidden)]`**, such as the internals of `exs_guest::export!`.
 - **Error messages and rendered reports.** Error kinds such as `TypeError`, and compiler codes such as `E0205`, are stable. Their wording is not.
-- **Fuel consumption and speed.** A later compiler may spend more or less fuel on the same script, so leave headroom in `max_fuel`. A stored module's own code does not change.
+- **Fuel consumption and speed.** A later compiler may spend more or less fuel on the same script, so leave headroom in `ExecutionLimits::with_max_fuel`. A stored module's own code does not change.
 - **The bytes of a compiled module.** One compiler produces the same bytes for the same input, but another version may not.
 - **New modules on old runners.** A module needs a runner that supports its ABI version. An older runner reports `RunnerError::AbiMismatch`, so update runners before compilers.
 - **The modules of a version before 0.2.0.** They must be rebuilt from source.
