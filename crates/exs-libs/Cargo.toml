@@ -35,7 +35,7 @@ percent-encoding = { version = "2.3.2", optional = true }
 
 # Native targets: the operating system's random source and the HTTP client.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-getrandom = { version = "0.3.4", optional = true }
+getrandom = { version = "0.4.4", optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"], optional = true }
 
 # Browsers: `crypto.getRandomValues` and `fetch`.

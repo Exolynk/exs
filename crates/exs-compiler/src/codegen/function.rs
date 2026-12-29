@@ -11,7 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
 use exs_layout::VmState;
-use wasm_encoder::{BlockType, Function, Instruction, MemArg, ValType};
+use wasm_encoder::{BlockType, Function, Instruction, MemArg, MemArgTarget, ValType};
 
 use super::closures::ClosureInfo;
 use super::dispatch::Dispatch;
@@ -544,7 +544,8 @@ pub(super) fn vm_field(vm: u32, offset: u32) -> MemArg {
     MemArg {
         offset: u64::from(vm + offset),
         align: 2,
-        memory_index: 0,
+        target: MemArgTarget::Memory(0),
+        ordering: None,
     }
 }
 
@@ -553,7 +554,8 @@ pub(super) fn slot_memory(slot: u32) -> MemArg {
     MemArg {
         offset: u64::from(slot) * 8,
         align: 3,
-        memory_index: 0,
+        target: MemArgTarget::Memory(0),
+        ordering: None,
     }
 }
 

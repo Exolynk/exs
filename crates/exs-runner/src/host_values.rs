@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use exs_abi::{ExsError, ExsValue, SourcePositionId};
-use jiff::{Timestamp, Zoned, civil::DateTime as CivilDateTime};
+use jiff::{Timestamp, ZonedDateTime, civil::DateTime as CivilDateTime};
 
 /// Resolves one serialized DateTime in the requested IANA time zone.
 pub(crate) fn date_time_in_timezone(
@@ -77,8 +77,8 @@ pub(crate) fn date_time_from_components(
     }
 }
 
-/// Encodes one Jiff Zoned value as the standard prelude DateTime object.
-pub(crate) fn date_time_value(value: Zoned) -> ExsValue {
+/// Encodes one Jiff zoned value as the standard prelude DateTime object.
+pub(crate) fn date_time_value(value: ZonedDateTime) -> ExsValue {
     let timestamp = value.timestamp();
     date_time_value_from_parts(
         timestamp.as_second(),

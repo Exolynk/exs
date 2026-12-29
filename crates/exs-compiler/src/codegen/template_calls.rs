@@ -111,7 +111,7 @@ fn body_calls(body: &FunctionBody<'_>) -> Result<TemplateBody, String> {
         }
     }
     Ok(TemplateBody {
-        len: body.range().len(),
+        len: body.as_bytes().len(),
         bytes: function.into_raw_body(),
         calls,
     })

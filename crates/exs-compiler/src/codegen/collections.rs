@@ -5,7 +5,7 @@ use core::mem::{offset_of, size_of};
 use exs_layout::TYPE_LIST;
 use exs_layout::value::layout::{EXTRA_SHIFT, SMALL_INT_TAG, tag, type_kind};
 use exs_layout::{BufferObject, ListObject};
-use wasm_encoder::{BlockType, Instruction, MemArg};
+use wasm_encoder::{BlockType, Instruction, MemArg, MemArgTarget};
 
 use super::function::{FunctionCompiler, error};
 use crate::ast::Expression;
@@ -24,7 +24,8 @@ pub(super) const fn u32_field(offset: u64) -> MemArg {
     MemArg {
         offset,
         align: 2,
-        memory_index: 0,
+        target: MemArgTarget::Memory(0),
+        ordering: None,
     }
 }
 
@@ -33,7 +34,8 @@ pub(super) const fn value_field(offset: u64) -> MemArg {
     MemArg {
         offset,
         align: 3,
-        memory_index: 0,
+        target: MemArgTarget::Memory(0),
+        ordering: None,
     }
 }
 

@@ -4,6 +4,10 @@ Notable changes to ExS. The [compatibility promise](COMPATIBILITY.md) starts wit
 
 ## 0.3.1 - 2026-12-29
 
+### Changed
+
+- **Runner:** the server runner uses Wasmtime 52 instead of 47. It accepts the same modules as before.
+
 ### Fixed
 
 - The formatter removed the type annotations of `let` and `for` bindings. Since they decode host-boundary values, formatted code could fail where the original worked.

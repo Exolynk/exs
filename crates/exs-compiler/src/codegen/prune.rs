@@ -195,7 +195,7 @@ fn check_template_bodies(
             .bodies
             .iter()
             .zip(bodies)
-            .all(|(template, body)| template.len == body.range().len());
+            .all(|(template, body)| template.len == body.as_bytes().len());
     if matches {
         Ok(())
     } else {

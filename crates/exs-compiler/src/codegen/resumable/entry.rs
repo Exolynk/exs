@@ -50,7 +50,8 @@ impl EntryLayout<'_> {
         function.instruction(&Instruction::I32Load(wasm_encoder::MemArg {
             offset: 4,
             align: 2,
-            memory_index: 0,
+            target: wasm_encoder::MemArgTarget::Memory(0),
+            ordering: None,
         }));
         let targets: Vec<u32> = (1..=count).collect();
         function.instruction(&Instruction::BrTable(targets.into(), 0));
@@ -157,7 +158,8 @@ impl EntryLayout<'_> {
             function.instruction(&Instruction::I64Store(wasm_encoder::MemArg {
                 offset: FRAME_SLOTS + u64::from(slot) * 8,
                 align: 3,
-                memory_index: 0,
+                target: wasm_encoder::MemArgTarget::Memory(0),
+                ordering: None,
             }));
         }
         self.pop_root_frame(&mut function, rooted);

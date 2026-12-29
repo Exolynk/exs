@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use exs_abi::{ExsValue, SourcePositionId};
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 
 use crate::HostCall;
 use crate::host_values::{
@@ -19,7 +19,7 @@ pub(crate) fn now(arguments: Vec<ExsValue>, origin: Option<SourcePositionId>) ->
             origin,
         ));
     }
-    HostCall::Ready(date_time_value(Zoned::now()))
+    HostCall::Ready(date_time_value(ZonedDateTime::now()))
 }
 
 /// Renders one runner-provided DateTime instant in the requested IANA time zone.

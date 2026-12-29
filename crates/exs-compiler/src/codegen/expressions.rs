@@ -14,7 +14,7 @@ use crate::codegen::trait_registry::TraitOperator;
 use crate::diagnostic::{CompileDiagnostics, SourceSpan};
 use exs_layout::value::layout::{KIND_SHIFT, type_kind};
 use exs_layout::{TYPE_FLOAT, TYPE_STRING};
-use wasm_encoder::MemArg;
+use wasm_encoder::{MemArg, MemArgTarget};
 
 /// Core code of `-` for `__exs_core_arithmetic`.
 const SUBTRACT: i32 = 1;
@@ -740,7 +740,8 @@ impl<'a> FunctionCompiler<'a, '_> {
             self.instruction(Instruction::F64Load(MemArg {
                 offset: FLOAT_VALUE,
                 align: 3,
-                memory_index: 0,
+                target: MemArgTarget::Memory(0),
+                ordering: None,
             }));
         }
         self.instruction(operation.instruction());

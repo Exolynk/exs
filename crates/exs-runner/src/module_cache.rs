@@ -200,7 +200,9 @@ fn limited_engine(
     // exceptions are not compiled into the engine at all.
     configuration.wasm_multi_memory(false);
     configuration.wasm_memory64(false);
-    configuration.wasm_shared_everything_threads(false);
+    configuration.wasm_features(wasmtime::WasmFeatures::SHARED_EVERYTHING_THREADS, false);
+    // Browsers do not support wide arithmetic everywhere, so the server does not accept it either.
+    configuration.wasm_wide_arithmetic(false);
     configuration.wasm_gc(false);
     configuration.wasm_stack_switching(false);
     configuration.wasm_custom_page_sizes(false);

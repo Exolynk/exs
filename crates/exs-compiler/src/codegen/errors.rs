@@ -10,7 +10,7 @@ use core::mem::offset_of;
 
 use exs_layout::{ERROR_FATAL, ValueRef, VmState};
 use exs_layout::{TYPE_ERROR, TYPE_NONE};
-use wasm_encoder::{BlockType, Function, Instruction, MemArg};
+use wasm_encoder::{BlockType, Function, Instruction, MemArg, MemArgTarget};
 
 use super::collections::u32_field;
 use super::function::{FunctionCompiler, error, vm_field};
@@ -63,7 +63,8 @@ pub(super) fn emit_push_trace(
     function.instruction(&Instruction::I64Store(MemArg {
         offset: 0,
         align: 3,
-        memory_index: 0,
+        target: MemArgTarget::Memory(0),
+        ordering: None,
     }));
     function.instruction(&Instruction::I32Const(0));
     function.instruction(&Instruction::I32Const(0));

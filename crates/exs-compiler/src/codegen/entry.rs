@@ -8,7 +8,7 @@ use exs_abi::{ABI_VERSION, STATUS_COMPLETE};
 use exs_layout::value::layout::{EXTRA_SHIFT, INT_BOXED, KIND_SHIFT, type_kind};
 use exs_layout::{FreeCell, ObjectKind, VmState};
 use exs_layout::{TYPE_FLOAT, TYPE_INT};
-use wasm_encoder::{BlockType, Function, Instruction, MemArg, ValType};
+use wasm_encoder::{BlockType, Function, Instruction, MemArg, MemArgTarget, ValType};
 
 use crate::codegen::{VALUE_TYPE, immediate};
 
@@ -156,7 +156,8 @@ impl EntryLayout<'_> {
         function.instruction(&Instruction::I64Store(MemArg {
             offset: offset_of!(VmState, boundary.result_value) as u64,
             align: 3,
-            memory_index: 0,
+            target: MemArgTarget::Memory(0),
+            ordering: None,
         }));
     }
 
@@ -273,7 +274,8 @@ impl EntryLayout<'_> {
         function.instruction(&Instruction::I32Load(MemArg {
             offset: u64::from(FREE_NEXT),
             align: 2,
-            memory_index: 0,
+            target: MemArgTarget::Memory(0),
+            ordering: None,
         }));
         function.instruction(&Instruction::I32Store(head));
         function.instruction(&Instruction::I32Const(0));
