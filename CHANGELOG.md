@@ -2,7 +2,7 @@
 
 Notable changes to ExS. The [compatibility promise](COMPATIBILITY.md) starts with 0.2.0.
 
-## Unreleased
+## 0.3.1 - 2026-12-29
 
 ### Fixed
 
