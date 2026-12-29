@@ -237,3 +237,37 @@ fn formats_closures_without_changing_their_meaning() {
         panic!("formatted source does not compile: {error}");
     }
 }
+
+/// Keeps the type annotations of `let` and `for` bindings, which decode host-boundary values, in
+/// ordinary statements and in inline closure blocks.
+#[test]
+fn formatter_preserves_binding_type_annotations() {
+    let source = "type Item{name:String}fn main(input:Object)->Any{\
+        let item:Item=input.get(\"item\");\
+        for entry:Item in input.get(\"items\"){let name:String|None=entry.name;}\
+        let f=(x:Int)=>{let y:Int=x;for z:Int in [1]{let q:List<Int> =[z];}ret y;};\
+        let plain=f(1);for value in [plain]{ret value;}ret item;}";
+    let formatted = match format(Source::new("./main.exs", source)) {
+        Ok(formatted) => formatted,
+        Err(error) => panic!("formatting failed: {error}"),
+    };
+    for expected in [
+        "    let item: Item = input.get(\"item\");\n",
+        "    for entry: Item in input.get(\"items\") {\n        let name: String | None = entry.name;\n",
+        "let f = (x: Int) => { let y: Int = x; for z: Int in [1] { let q: List<Int> = [z]; } ret y; };",
+        "    let plain = f(1);\n    for value in [plain] {\n",
+    ] {
+        assert!(formatted.contains(expected), "{expected}\n{formatted}");
+    }
+    let reformatted = match format(Source::new("./main.exs", &formatted)) {
+        Ok(reformatted) => reformatted,
+        Err(error) => panic!("reformatting failed: {error}"),
+    };
+    assert_eq!(reformatted, formatted);
+    if let Err(error) = compile(
+        Source::new("./main.exs", &formatted),
+        CompileOptions::default(),
+    ) {
+        panic!("formatted source does not compile: {error}");
+    }
+}

@@ -2,6 +2,12 @@
 
 Notable changes to ExS. The [compatibility promise](COMPATIBILITY.md) starts with 0.2.0.
 
+## Unreleased
+
+### Fixed
+
+- The formatter removed the type annotations of `let` and `for` bindings. Since they decode host-boundary values, formatted code could fail where the original worked.
+
 ## 0.3.0 - 2026-12-06
 
 ### Added

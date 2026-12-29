@@ -312,9 +312,14 @@ impl Formatter {
     /// Renders one executable statement.
     fn statement(&mut self, statement: &Statement<'_>) {
         match statement {
-            Statement::Let { name, value, .. } => self.line(&format!(
+            Statement::Let {
+                name,
+                type_annotation,
+                value,
+                ..
+            } => self.line(&format!(
                 "let {} = {};",
-                name.name,
+                render_binding(name, type_annotation.as_ref()),
                 render_expression(value)
             )),
             Statement::Assign { target, value, .. } => self.line(&format!(
@@ -343,11 +348,16 @@ impl Formatter {
             } => self.block_after(&format!("while {}", render_expression(condition)), body),
             Statement::For {
                 binding,
+                type_annotation,
                 iterable,
                 body,
                 ..
             } => self.block_after(
-                &format!("for {} in {}", binding.name, render_expression(iterable)),
+                &format!(
+                    "for {} in {}",
+                    render_binding(binding, type_annotation.as_ref()),
+                    render_expression(iterable)
+                ),
                 body,
             ),
             Statement::Break { .. } => self.line("break;"),
@@ -627,6 +637,14 @@ fn function_header(
         format!(" -> {}", type_annotation(annotation))
     });
     format!("fn {}({parameters}){return_type}", name.name)
+}
+
+/// Renders one local binding name with its optional type annotation.
+fn render_binding(name: &Identifier<'_>, annotation: Option<&TypeAnnotation<'_>>) -> String {
+    annotation.map_or_else(
+        || name.name.clone(),
+        |annotation| format!("{}: {}", name.name, type_annotation(annotation)),
+    )
 }
 
 /// Renders one union type annotation.
@@ -924,9 +942,16 @@ fn inline_block(block: &Block<'_>) -> String {
         .statements
         .iter()
         .map(|statement| match statement {
-            Statement::Let { name, value, .. } => {
-                format!("let {} = {};", name.name, render_expression(value))
-            }
+            Statement::Let {
+                name,
+                type_annotation,
+                value,
+                ..
+            } => format!(
+                "let {} = {};",
+                render_binding(name, type_annotation.as_ref()),
+                render_expression(value)
+            ),
             Statement::Assign { target, value, .. } => format!(
                 "{} = {};",
                 assignment_target(target),
@@ -971,12 +996,13 @@ fn expression_from_statement(statement: &Statement<'_>) -> String {
         ),
         Statement::For {
             binding,
+            type_annotation,
             iterable,
             body,
             ..
         } => format!(
             "for {} in {} {}",
-            binding.name,
+            render_binding(binding, type_annotation.as_ref()),
             render_expression(iterable),
             inline_block(body)
         ),
